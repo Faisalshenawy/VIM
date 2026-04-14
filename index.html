@@ -1,0 +1,585 @@
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+.w{padding:.75rem 0;font-family:var(--font-sans)}
+.topbar{display:flex;gap:8px;margin-bottom:.9rem;flex-wrap:wrap;align-items:center}
+.topbar input{flex:1;min-width:160px;font-size:13px}
+.fr{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:.5rem}
+.pill{padding:4px 13px;border:0.5px solid var(--color-border-secondary);border-radius:20px;font-size:12px;cursor:pointer;background:var(--color-background-primary);color:var(--color-text-secondary)}
+.pill.on{background:var(--color-background-secondary);color:var(--color-text-primary);font-weight:500;border-color:var(--color-border-primary)}
+.shdr{font-size:11px;font-weight:500;color:var(--color-text-tertiary);letter-spacing:.06em;text-transform:uppercase;margin:1.2rem 0 .45rem;padding-bottom:4px;border-bottom:0.5px solid var(--color-border-tertiary)}
+.card{background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-md);margin-bottom:6px;cursor:pointer}
+.card:hover,.card.open{border-color:var(--color-border-secondary)}
+.ch{display:flex;align-items:center;gap:8px;padding:10px 14px;flex-wrap:wrap}
+.kname{font-family:var(--font-mono);font-size:13px;font-weight:500;color:var(--color-text-primary);flex-shrink:0}
+.kdesc{font-size:12px;color:var(--color-text-secondary);flex:1;min-width:0}
+.badges{display:flex;gap:4px;margin-left:auto;flex-shrink:0}
+.tag{font-size:10px;padding:2px 8px;border-radius:10px;font-weight:500;white-space:nowrap}
+.t-linux{background:#E1F5EE;color:#085041} .t-vim{background:#EEEDFE;color:#3C3489}
+.t-basic{background:#EAF3DE;color:#27500A} .t-inter{background:#E6F1FB;color:#0C447C}
+.t-adv{background:#FAEEDA;color:#633806} .t-expert{background:#EEEDFE;color:#26215C}
+@media(prefers-color-scheme:dark){
+.t-linux{background:#085041;color:#9FE1CB} .t-vim{background:#3C3489;color:#CECBF6}
+.t-basic{background:#27500A;color:#C0DD97} .t-inter{background:#0C447C;color:#B5D4F4}
+.t-adv{background:#633806;color:#FAC775} .t-expert{background:#26215C;color:#AFA9EC}}
+.body{display:none;padding:0 14px 13px;border-top:0.5px solid var(--color-border-tertiary)}
+.card.open .body{display:block}
+.syn{font-family:var(--font-mono);font-size:12px;background:var(--color-background-tertiary);padding:8px 12px;border-radius:var(--border-radius-md);margin:9px 0 6px;color:var(--color-text-primary);white-space:pre-wrap;line-height:1.75}
+.tr{display:flex;gap:6px;align-items:flex-start;margin:5px 0}
+.tl{font-size:10px;font-weight:500;padding:2px 7px;border-radius:8px;white-space:nowrap;flex-shrink:0;margin-top:2px}
+.tex{background:#E6F1FB;color:#0C447C} .twarn{background:#FCEBEB;color:#791F1F}
+.tpro{background:#EEEDFE;color:#3C3489} .tnote{background:#EAF3DE;color:#27500A}
+@media(prefers-color-scheme:dark){
+.tex{background:#0C447C;color:#B5D4F4} .twarn{background:#791F1F;color:#F7C1C1}
+.tpro{background:#3C3489;color:#CECBF6} .tnote{background:#27500A;color:#C0DD97}}
+.tv{font-family:var(--font-mono);font-size:12px;color:var(--color-text-secondary);line-height:1.6;word-break:break-word}
+.arrow{font-size:10px;color:var(--color-text-tertiary);flex-shrink:0;transition:.2s;display:inline-block}
+.card.open .arrow{transform:rotate(90deg)}
+.ct{font-size:11px;color:var(--color-text-tertiary)}
+.empty{text-align:center;padding:2rem;color:var(--color-text-tertiary);font-size:13px}
+.modesbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:1rem}
+.mbox{flex:1;min-width:90px;border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-md);padding:8px 12px;text-align:center}
+.mbox .mk{font-family:var(--font-mono);font-size:13px;font-weight:500;color:var(--color-text-primary);display:block}
+.mbox .mv{font-size:11px;color:var(--color-text-secondary);display:block;margin-top:2px}
+</style>
+<div class="w">
+<div class="topbar">
+  <input type="text" id="q" placeholder="Search commands, keys, descriptions..." oninput="render()">
+  <span class="ct" id="ct"></span>
+</div>
+<div class="fr" id="sf"></div>
+<div class="fr" id="cf"></div>
+<div id="out"></div>
+</div>
+<script>
+const SRCS=['All','Linux','VIM'];
+const CATS_ALL=['All','Navigation','File Ops','Text Processing','Process','Network','Disk','Permissions',
+  'VIM Modes','VIM Motion','VIM Editing','VIM Search & Replace','VIM Splits & Tabs','VIM Config & Advanced'];
+const LV=['All','Basic','Intermediate','Advanced','Expert'];
+
+const D=[
+// ══ LINUX ══
+// Navigation
+{s:'Linux',c:'Navigation',l:'Basic',n:'cd / pwd / ls',d:'Move between dirs, show current path, list contents',
+syn:'cd [dir]    pwd    ls [opts]',
+tips:[
+{t:'ex',v:'cd ~              # home dir'},
+{t:'ex',v:'cd -              # previous dir'},
+{t:'ex',v:'ls -lah --color   # long + hidden + human sizes'},
+{t:'ex',v:'ls -lt | head -10 # 10 newest files'},
+{t:'pro',v:"alias ll='ls -lah --color'  # add to ~/.bashrc"},
+]},
+{s:'Linux',c:'Navigation',l:'Basic',n:'find',d:'Search files by name, size, date, type, permissions',
+syn:'find [path] [expression]',
+tips:[
+{t:'ex',v:'find / -name "*.conf" -type f 2>/dev/null'},
+{t:'ex',v:'find /var -mtime -1        # modified last 24h'},
+{t:'ex',v:'find . -size +100M         # files over 100 MB'},
+{t:'ex',v:'find /tmp -mtime +7 -delete # cleanup old files'},
+{t:'warn',v:'Test with -print before -delete or -exec rm'},
+]},
+{s:'Linux',c:'Navigation',l:'Intermediate',n:'locate / which / whereis',d:'Fast file location and binary lookup',
+syn:'locate pattern\nwhich cmd\nwhereis cmd',
+tips:[
+{t:'ex',v:'locate nginx.conf         # uses updatedb index'},
+{t:'ex',v:'which python3             # full path of binary'},
+{t:'ex',v:'whereis bash              # binary + man + source'},
+{t:'note',v:'Run updatedb to refresh locate index'},
+]},
+// File Ops
+{s:'Linux',c:'File Ops',l:'Basic',n:'cp / mv / rm',d:'Copy, move, and delete files safely',
+syn:'cp -av src dst\nmv src dst\nrm -i file',
+tips:[
+{t:'ex',v:'cp -av /src/ /dst/         # verbose + attrs'},
+{t:'ex',v:'cp -u file backup/         # only if newer'},
+{t:'ex',v:'mv *.log /archive/'},
+{t:'warn',v:"alias rm='rm -i' — always confirm deletes"},
+]},
+{s:'Linux',c:'File Ops',l:'Basic',n:'cat / less / tail / head',d:'View file contents and follow live logs',
+syn:'cat file   less file\ntail -f file   head -n N file',
+tips:[
+{t:'ex',v:'tail -f /var/log/syslog    # live follow'},
+{t:'ex',v:'tail -n 200 app.log'},
+{t:'ex',v:'less +F /var/log/nginx/error.log'},
+{t:'pro',v:'less +F is like tail -f but you can scroll back'},
+]},
+{s:'Linux',c:'File Ops',l:'Intermediate',n:'rsync',d:'Efficient sync: local or remote, with delta transfer',
+syn:'rsync -avz [--delete] src/ user@host:dst/',
+tips:[
+{t:'ex',v:'rsync -avz /src/ user@host:/dst/'},
+{t:'ex',v:'rsync -avz --delete /backup/ /mnt/nas/'},
+{t:'ex',v:'rsync --progress -e ssh src/ remote:/dst/'},
+{t:'warn',v:'--delete removes files at dst not in src — double-check paths'},
+]},
+{s:'Linux',c:'File Ops',l:'Intermediate',n:'ln -s / readlink',d:'Symbolic links and resolving real paths',
+syn:'ln -s target linkname\nreadlink -f link',
+tips:[
+{t:'ex',v:'ln -s /opt/app/bin/app /usr/local/bin/app'},
+{t:'ex',v:'readlink -f /usr/bin/python3'},
+{t:'ex',v:'find /etc -type l          # list all symlinks'},
+]},
+{s:'Linux',c:'File Ops',l:'Intermediate',n:'xargs',d:'Pipe output as arguments to another command',
+syn:'cmd | xargs [opts] cmd2',
+tips:[
+{t:'ex',v:'find . -name "*.log" | xargs rm -f'},
+{t:'ex',v:'cat hosts.txt | xargs -I{} ssh {} uptime'},
+{t:'ex',v:'find . -name "*.sh" | xargs chmod +x'},
+{t:'pro',v:'xargs -P 8 runs 8 jobs in parallel'},
+]},
+// Text Processing
+{s:'Linux',c:'Text Processing',l:'Basic',n:'grep',d:'Search text patterns in files and streams',
+syn:'grep [opts] pattern [files]',
+tips:[
+{t:'ex',v:'grep -rn "error" /var/log/'},
+{t:'ex',v:'grep -i "failed" /var/log/auth.log'},
+{t:'ex',v:"grep -v '^#' /etc/ssh/sshd_config"},
+{t:'ex',v:'grep -A3 -B1 "Exception" app.log'},
+{t:'pro',v:'grep -P enables Perl regex: grep -P "(?<=uid=)\\d+"'},
+]},
+{s:'Linux',c:'Text Processing',l:'Intermediate',n:'awk',d:'Field extraction, filtering, and calculations',
+syn:"awk 'pattern { action }' file",
+tips:[
+{t:'ex',v:"awk '{print $1,$NF}' file"},
+{t:'ex',v:"awk -F: '{print $1}' /etc/passwd"},
+{t:'ex',v:"awk '{sum+=$4} END{print sum}' sales.csv"},
+{t:'pro',v:"awk 'NR==1 || $3>100' data.csv  # keep header + filter"},
+]},
+{s:'Linux',c:'Text Processing',l:'Intermediate',n:'sed',d:'Stream editor: substitute, delete, transform lines',
+syn:"sed [opts] 'expression' file",
+tips:[
+{t:'ex',v:"sed -i 's/old/new/g' file"},
+{t:'ex',v:"sed -n '10,20p' file"},
+{t:'ex',v:"sed '/^$/d' file              # remove blank lines"},
+{t:'pro',v:"sed -i.bak 's/x/y/g' file   # backup first"},
+]},
+{s:'Linux',c:'Text Processing',l:'Intermediate',n:'cut / sort / uniq / wc',d:'Column slicing, sorting, deduplication, counting',
+syn:'cut -d: -f1 file | sort | uniq -c | sort -rn',
+tips:[
+{t:'ex',v:'cut -d: -f1 /etc/passwd | sort'},
+{t:'ex',v:"cat access.log | awk '{print $1}' | sort | uniq -c | sort -rn | head"},
+{t:'ex',v:'wc -l /etc/passwd   # count lines'},
+{t:'note',v:'uniq only removes adjacent dupes — sort first'},
+]},
+// Process
+{s:'Linux',c:'Process',l:'Basic',n:'ps / pgrep / pidof',d:'Show and find running processes',
+syn:'ps aux\nps -ef --forest\npgrep -a pattern',
+tips:[
+{t:'ex',v:'ps aux | grep nginx'},
+{t:'ex',v:'ps aux --sort=-%mem | head -10'},
+{t:'ex',v:'pgrep -a -u www-data'},
+]},
+{s:'Linux',c:'Process',l:'Basic',n:'kill / killall / pkill',d:'Send signals to terminate or control processes',
+syn:'kill [-sig] PID\nkillall name\npkill -f pattern',
+tips:[
+{t:'ex',v:'kill -15 1234     # graceful SIGTERM'},
+{t:'ex',v:'kill -9 1234      # force SIGKILL'},
+{t:'ex',v:'killall -HUP nginx # reload without restart'},
+{t:'warn',v:'Always try -15 before -9 — SIGKILL skips cleanup'},
+]},
+{s:'Linux',c:'Process',l:'Intermediate',n:'systemctl / journalctl',d:'Manage services and query structured logs',
+syn:'systemctl [start|stop|status|enable] svc\njournalctl -u svc -f',
+tips:[
+{t:'ex',v:'systemctl status nginx'},
+{t:'ex',v:'systemctl list-units --state=failed'},
+{t:'ex',v:'journalctl -u sshd --since "1h ago"'},
+{t:'ex',v:'journalctl -p err -b  # errors since boot'},
+]},
+{s:'Linux',c:'Process',l:'Intermediate',n:'top / htop / atop',d:'Real-time resource monitor — CPU, memory, I/O',
+syn:'top -d2   htop   atop',
+tips:[
+{t:'ex',v:'top -b -n1 -o %MEM | head -20'},
+{t:'ex',v:'htop -d5 -u www-data'},
+{t:'pro',v:'atop saves history — replay: atop -r /var/log/atop/atop_DATE'},
+]},
+{s:'Linux',c:'Process',l:'Advanced',n:'lsof / strace',d:'Open files/sockets per process; trace syscalls',
+syn:'lsof -i :80   lsof -p PID\nstrace -p PID -e trace=open,read',
+tips:[
+{t:'ex',v:'lsof -i :80                # who is on port 80?'},
+{t:'ex',v:'lsof +D /var/log           # who has dir open?'},
+{t:'ex',v:'strace -c cmd              # syscall summary'},
+{t:'warn',v:'strace adds overhead — avoid on busy prod processes'},
+]},
+// Network
+{s:'Linux',c:'Network',l:'Basic',n:'ping / traceroute / mtr',d:'Connectivity test, path tracing, live stats',
+syn:'ping -c4 host\ntraceroute -n host\nmtr --report host',
+tips:[
+{t:'ex',v:'ping -c4 -i0.2 8.8.8.8'},
+{t:'ex',v:'mtr --report --no-dns google.com'},
+{t:'pro',v:'mtr shows per-hop packet loss live — best network debug tool'},
+]},
+{s:'Linux',c:'Network',l:'Intermediate',n:'ss / netstat',d:'Show open ports, sockets, and connections',
+syn:'ss -tulnp\nss -s',
+tips:[
+{t:'ex',v:'ss -tulnp          # TCP/UDP listen + PID'},
+{t:'ex',v:'ss -tp | grep ESTAB # established only'},
+{t:'note',v:'ss is the modern replacement for netstat'},
+]},
+{s:'Linux',c:'Network',l:'Intermediate',n:'curl / wget',d:'HTTP requests, API calls, file downloads',
+syn:'curl [opts] URL\nwget [opts] URL',
+tips:[
+{t:'ex',v:'curl -I https://site.com       # headers'},
+{t:'ex',v:'curl -X POST -d @data.json -H "Content-Type: application/json" http://api/'},
+{t:'ex',v:'curl --retry 5 --retry-delay 2 URL'},
+{t:'ex',v:'wget -c -P /downloads/ URL     # resume + save dir'},
+]},
+{s:'Linux',c:'Network',l:'Intermediate',n:'ssh tunneling',d:'Local/remote port forwarding and jump hosts',
+syn:'ssh -L local:host:remote user@server\nssh -J jump user@target',
+tips:[
+{t:'ex',v:'ssh -L 5432:localhost:5432 user@dbhost  # forward Postgres'},
+{t:'ex',v:'ssh -R 8080:localhost:80 user@host      # reverse tunnel'},
+{t:'ex',v:'ssh -J bastion user@internal-host'},
+{t:'pro',v:'Store all aliases + keys in ~/.ssh/config'},
+]},
+{s:'Linux',c:'Network',l:'Advanced',n:'tcpdump',d:'Packet capture at the wire level',
+syn:'tcpdump -i eth0 [filter]\ntcpdump -w file.pcap',
+tips:[
+{t:'ex',v:'tcpdump -i eth0 port 80 -nn'},
+{t:'ex',v:"tcpdump 'host 10.0.0.1 and port 443'"},
+{t:'ex',v:'tcpdump -w cap.pcap -i any     # save to file'},
+{t:'pro',v:'Open .pcap in Wireshark for GUI analysis'},
+]},
+// Disk
+{s:'Linux',c:'Disk',l:'Basic',n:'df / du',d:'Filesystem usage and directory sizes',
+syn:'df -h\ndu -sh [path]\ndu -sh * | sort -rh | head',
+tips:[
+{t:'ex',v:'df -hT | grep -v tmpfs'},
+{t:'ex',v:'du -sh /var/log/*'},
+{t:'ex',v:'du -sh * | sort -rh | head -10 # top 10 space hogs'},
+]},
+{s:'Linux',c:'Disk',l:'Intermediate',n:'lsblk / mount / fdisk',d:'Block devices, partitions, mount management',
+syn:'lsblk -f\nmount /dev/sdX /mnt/\nfdisk -l',
+tips:[
+{t:'ex',v:'lsblk -o NAME,SIZE,TYPE,MOUNTPOINT,FSTYPE'},
+{t:'ex',v:'mount /dev/sdb1 /mnt/data'},
+{t:'ex',v:'mount -t nfs 192.168.1.10:/share /mnt/nfs'},
+]},
+{s:'Linux',c:'Disk',l:'Advanced',n:'LVM commands',d:'Logical volumes: create, extend, resize live',
+syn:'pvcreate / vgextend / lvextend / resize2fs',
+tips:[
+{t:'ex',v:'pvcreate /dev/sdb'},
+{t:'ex',v:'vgextend vgdata /dev/sdb'},
+{t:'ex',v:'lvextend -L +50G /dev/vgdata/lvhome && resize2fs /dev/vgdata/lvhome'},
+{t:'pro',v:'xfs: xfs_growfs instead of resize2fs'},
+]},
+// Permissions
+{s:'Linux',c:'Permissions',l:'Basic',n:'chmod / chown / umask',d:'Set file permissions, ownership, default mask',
+syn:'chmod 755 file\nchown user:group file\numask 027',
+tips:[
+{t:'ex',v:'chmod -R 640 /var/www/'},
+{t:'ex',v:'chown -R www-data:www-data /var/www/html/'},
+{t:'ex',v:'umask 027  # new files 640, dirs 750'},
+{t:'pro',v:'chmod 0755 (4 digits) explicitly clears setuid/sticky'},
+]},
+{s:'Linux',c:'Permissions',l:'Intermediate',n:'sudo / visudo',d:'Privilege escalation and delegation rules',
+syn:'sudo cmd\nsudo -u user cmd\nvisudo',
+tips:[
+{t:'ex',v:'sudo !!                   # re-run last cmd as root'},
+{t:'ex',v:'sudo -l                   # list my sudo rights'},
+{t:'ex',v:'deploy ALL=(ALL) NOPASSWD: /bin/systemctl restart app'},
+{t:'warn',v:'Never edit /etc/sudoers directly — always visudo'},
+]},
+{s:'Linux',c:'Permissions',l:'Advanced',n:'ACL (setfacl / getfacl)',d:'Fine-grained access control beyond rwx',
+syn:'setfacl -m u:user:rwx file\ngetfacl file',
+tips:[
+{t:'ex',v:'setfacl -m u:deploy:rx /opt/app/'},
+{t:'ex',v:'setfacl -R -m g:devs:rw /var/www/'},
+{t:'ex',v:'getfacl /var/www/html/'},
+{t:'note',v:'ACLs survive chmod — use getfacl to audit unexpected access'},
+]},
+
+// ══ VIM ══
+// Modes
+{s:'VIM',c:'VIM Modes',l:'Basic',n:'Normal / Insert / Visual / Command',d:'The four core modes every vim user must know',
+syn:'Normal  → default; navigate and run commands\nInsert  → i a o I A O to enter\nVisual  → v V Ctrl+v to select\nCommand → : to enter',
+tips:[
+{t:'ex',v:'i      → insert before cursor'},
+{t:'ex',v:'a      → insert after cursor'},
+{t:'ex',v:'o / O  → new line below / above'},
+{t:'ex',v:'v      → char visual; V → line visual; Ctrl+v → block'},
+{t:'ex',v:'Esc    → always returns to Normal mode'},
+{t:'pro',v:'When lost — press Esc Esc until prompt disappears, you are back in Normal'},
+]},
+// Motion
+{s:'VIM',c:'VIM Motion',l:'Basic',n:'Basic movement',d:'Navigate without arrow keys — stay on home row',
+syn:'h j k l   ← ↓ ↑ →\nw b e     word forward / back / end\n0 ^ $     line start / first non-blank / end',
+tips:[
+{t:'ex',v:'w / b    # next/prev word start'},
+{t:'ex',v:'e / ge   # next/prev word end'},
+{t:'ex',v:'0        # column 0\n^        # first non-blank char\n$        # end of line'},
+{t:'pro',v:'Prefix with number: 5j → jump 5 lines down'},
+]},
+{s:'VIM',c:'VIM Motion',l:'Intermediate',n:'Jumps and marks',d:'Long-distance navigation and bookmarks',
+syn:'gg G  top/bottom\nNg Ngg  line N\n% jump matching bracket\n\' \` marks',
+tips:[
+{t:'ex',v:'gg      # top of file'},
+{t:'ex',v:'G       # bottom of file'},
+{t:'ex',v:'50G     # go to line 50'},
+{t:'ex',v:'%       # jump to matching ( { ['},
+{t:'ex',v:'ma      # set mark a\n`a      # jump to mark a\n\'a      # jump to mark a (line)'},
+]},
+{s:'VIM',c:'VIM Motion',l:'Intermediate',n:'Text objects',d:'Operate on semantic chunks of text',
+syn:'[operator] [i/a] [object]\nw s p b B t',
+tips:[
+{t:'ex',v:'diw  # delete inner word'},
+{t:'ex',v:'daw  # delete word + surrounding space'},
+{t:'ex',v:'ci(  # change inside parentheses'},
+{t:'ex',v:'ca"  # change around double quotes'},
+{t:'ex',v:'yip  # yank inner paragraph'},
+{t:'pro',v:'These are the single most powerful vim feature — master them'},
+]},
+{s:'VIM',c:'VIM Motion',l:'Advanced',n:'f / t / ; / ,',d:'Character-level precision movement on a line',
+syn:'f{char}  jump to char\nt{char}  jump before char\n;  repeat   ,  reverse',
+tips:[
+{t:'ex',v:'f(      # jump to next ('},
+{t:'ex',v:'t,      # jump just before next ,'},
+{t:'ex',v:';       # repeat last f/t forward'},
+{t:'ex',v:',       # repeat last f/t backward'},
+{t:'pro',v:'Combine with operators: cf( → change up to next ('},
+]},
+// Editing
+{s:'VIM',c:'VIM Editing',l:'Basic',n:'d / c / y / p',d:'Delete, change, yank, paste — the editing core',
+syn:'d[motion]  c[motion]  y[motion]\np (paste after)  P (paste before)',
+tips:[
+{t:'ex',v:'dd      # delete line'},
+{t:'ex',v:'cc      # change whole line'},
+{t:'ex',v:'yy      # yank (copy) line'},
+{t:'ex',v:'p       # paste after cursor/line'},
+{t:'ex',v:'D       # delete to end of line\nC       # change to end of line'},
+]},
+{s:'VIM',c:'VIM Editing',l:'Basic',n:'u / Ctrl+r / . ',d:'Undo, redo, and repeat last change',
+syn:'u         undo\nCtrl+r    redo\n.         repeat last change',
+tips:[
+{t:'ex',v:'u        # undo'},
+{t:'ex',v:'Ctrl+r   # redo'},
+{t:'ex',v:'.        # repeat last edit (incredibly powerful)'},
+{t:'pro',v:'. (dot) is one of vims most powerful commands — learn to exploit it'},
+]},
+{s:'VIM',c:'VIM Editing',l:'Intermediate',n:'Visual mode operations',d:'Select then operate on blocks of text',
+syn:'v V Ctrl+v → select → operator',
+tips:[
+{t:'ex',v:'V → select lines → d  # delete selected lines'},
+{t:'ex',v:'Ctrl+v → select col → I → type → Esc  # block insert'},
+{t:'ex',v:'v → select → > or <  # indent / dedent'},
+{t:'ex',v:'v → select → y then p  # copy/paste block'},
+{t:'pro',v:'Ctrl+v (block mode) + I = insert before all selected lines — essential for commenting'},
+]},
+{s:'VIM',c:'VIM Editing',l:'Intermediate',n:'Indenting / formatting',d:'Fix indentation and auto-format code',
+syn:'>> << ==\n=G  =ip',
+tips:[
+{t:'ex',v:'>>      # indent line right'},
+{t:'ex',v:'<<      # indent line left'},
+{t:'ex',v:'==      # auto-indent current line'},
+{t:'ex',v:'=G      # auto-indent from cursor to end'},
+{t:'ex',v:'gg=G    # auto-indent entire file'},
+]},
+{s:'VIM',c:'VIM Editing',l:'Advanced',n:'Macros',d:'Record and replay sequences of commands',
+syn:'q{reg}  record\n{N}@{reg}  play N times\n@@  repeat last macro',
+tips:[
+{t:'ex',v:'qa      # start recording into register a'},
+{t:'ex',v:'q       # stop recording'},
+{t:'ex',v:'@a      # play macro a once'},
+{t:'ex',v:'10@a    # play macro a 10 times'},
+{t:'pro',v:'Macros are stored as text in registers — edit them with "ap then "ayy'},
+]},
+{s:'VIM',c:'VIM Editing',l:'Advanced',n:'Registers',d:'Named clipboards for text storage and retrieval',
+syn:'"[a-z]y  yank into reg\n"[a-z]p  paste from reg\n:reg    view all registers',
+tips:[
+{t:'ex',v:'"ayy    # yank line into register a'},
+{t:'ex',v:'"ap     # paste from register a'},
+{t:'ex',v:'"+y     # yank to system clipboard'},
+{t:'ex',v:'"+p     # paste from system clipboard'},
+{t:'ex',v:':reg    # list all register contents'},
+]},
+// Search & Replace
+{s:'VIM',c:'VIM Search & Replace',l:'Basic',n:'/ ? n N * #',d:'Search forward, backward, repeat, word search',
+syn:'/pattern   ?pattern\nn N  next/prev match\n*  search word under cursor',
+tips:[
+{t:'ex',v:'/error    # search forward for "error"'},
+{t:'ex',v:'?warn     # search backward'},
+{t:'ex',v:'n / N     # next / previous match'},
+{t:'ex',v:'*         # search word under cursor forward'},
+{t:'ex',v:'#         # search word under cursor backward'},
+{t:'pro',v:':set hlsearch  to highlight all matches; :noh to clear'},
+]},
+{s:'VIM',c:'VIM Search & Replace',l:'Intermediate',n:':s substitute',d:'Find and replace in line, range, or whole file',
+syn:':s/old/new/\n:%s/old/new/g\n:%s/old/new/gc',
+tips:[
+{t:'ex',v:':s/foo/bar/         # replace first on line'},
+{t:'ex',v:':%s/foo/bar/g       # replace all in file'},
+{t:'ex',v:':%s/foo/bar/gc      # confirm each replacement'},
+{t:'ex',v:':10,20s/foo/bar/g   # replace in lines 10-20'},
+{t:'pro',v:":%s/\\bword\\b/new/g  # whole-word match with \\b boundaries"},
+]},
+{s:'VIM',c:'VIM Search & Replace',l:'Advanced',n:':g global command',d:'Execute a command on every matching line',
+syn:':g/pattern/cmd\n:v/pattern/cmd  (inverse)',
+tips:[
+{t:'ex',v:':g/^$/d             # delete all blank lines'},
+{t:'ex',v:':g/TODO/t$          # copy all TODO lines to end'},
+{t:'ex',v:':v/error/d          # delete lines NOT matching'},
+{t:'ex',v:':g/def /normal >>   # indent all function defs'},
+{t:'pro',v:':g is incredibly powerful — it runs any normal or ex command on matches'},
+]},
+// Splits & Tabs
+{s:'VIM',c:'VIM Splits & Tabs',l:'Intermediate',n:'Splits',d:'Open and navigate horizontal and vertical splits',
+syn:':sp :vsp\nCtrl+w [hjkl]\nCtrl+w [= + -]',
+tips:[
+{t:'ex',v:':sp file   # horizontal split'},
+{t:'ex',v:':vsp file  # vertical split'},
+{t:'ex',v:'Ctrl+w h/j/k/l  # navigate splits'},
+{t:'ex',v:'Ctrl+w =   # equalize sizes'},
+{t:'ex',v:'Ctrl+w +/- # grow/shrink height'},
+]},
+{s:'VIM',c:'VIM Splits & Tabs',l:'Intermediate',n:'Tabs',d:'Multi-tab editing workflow',
+syn:':tabnew :tabc\ngt gT\n:tabmove N',
+tips:[
+{t:'ex',v:':tabnew file.txt   # open in new tab'},
+{t:'ex',v:'gt / gT            # next / previous tab'},
+{t:'ex',v:':tabc              # close current tab'},
+{t:'ex',v:':tabmove 0         # move tab to first position'},
+]},
+{s:'VIM',c:'VIM Splits & Tabs',l:'Intermediate',n:'Buffers',d:'Work with multiple open files',
+syn:':ls  :bn :bp :b N\n:bd  :e file',
+tips:[
+{t:'ex',v:':ls    # list all open buffers'},
+{t:'ex',v:':bn    # next buffer'},
+{t:'ex',v:':bp    # previous buffer'},
+{t:'ex',v:':b 3   # jump to buffer 3'},
+{t:'ex',v:':bd    # close (delete) buffer'},
+{t:'pro',v:'Keep files open as buffers rather than reopening — faster workflow'},
+]},
+// Config & Advanced
+{s:'VIM',c:'VIM Config & Advanced',l:'Basic',n:'Saving and quitting',d:'The commands everyone needs on day one',
+syn:':w  :q  :wq  :q!\n:x  ZZ  ZQ',
+tips:[
+{t:'ex',v:':w         # save (write)'},
+{t:'ex',v:':q         # quit (only if no changes)'},
+{t:'ex',v:':wq or :x  # save and quit'},
+{t:'ex',v:':q!        # quit without saving (force)'},
+{t:'ex',v:'ZZ         # save and quit (Normal mode shortcut)'},
+{t:'ex',v:'ZQ         # quit without saving (Normal mode shortcut)'},
+]},
+{s:'VIM',c:'VIM Config & Advanced',l:'Intermediate',n:'Essential :set options',d:'Key settings for productive editing',
+syn:':set option\n:set nooption\n~/.vimrc for persistence',
+tips:[
+{t:'ex',v:':set number        # line numbers'},
+{t:'ex',v:':set relativenumber # relative line numbers'},
+{t:'ex',v:':set hlsearch incsearch  # highlight + incremental search'},
+{t:'ex',v:':set tabstop=4 shiftwidth=4 expandtab  # spaces not tabs'},
+{t:'ex',v:':set wrap         # line wrap'},
+{t:'ex',v:':set ignorecase smartcase  # smart case search'},
+]},
+{s:'VIM',c:'VIM Config & Advanced',l:'Intermediate',n:'File and shell commands',d:'Open files, run shell commands from inside vim',
+syn:':e file  :!cmd  :r !cmd\n:read file  :write file',
+tips:[
+{t:'ex',v:':e /etc/nginx/nginx.conf   # open file'},
+{t:'ex',v:':!ls -la                  # run shell command'},
+{t:'ex',v:':r !date                  # insert cmd output into buffer'},
+{t:'ex',v:':w !sudo tee %            # save read-only file with sudo'},
+{t:'pro',v:':w !sudo tee % is the standard trick to save files you forgot to open as root'},
+]},
+{s:'VIM',c:'VIM Config & Advanced',l:'Advanced',n:'Folds',d:'Collapse and expand code/text regions',
+syn:'zf zm zr zc zo zR zM\nset foldmethod=indent|syntax|marker',
+tips:[
+{t:'ex',v:'zf5j    # fold 5 lines down (manual)'},
+{t:'ex',v:'zo      # open fold under cursor'},
+{t:'ex',v:'zc      # close fold under cursor'},
+{t:'ex',v:'zR      # open ALL folds'},
+{t:'ex',v:'zM      # close ALL folds'},
+{t:'ex',v:':set foldmethod=indent   # fold by indentation'},
+]},
+{s:'VIM',c:'VIM Config & Advanced',l:'Advanced',n:'Quickfix / location list',d:'Navigate compiler errors and grep results',
+syn:':copen :cn :cp :cc N\n:grep pattern **/*.js',
+tips:[
+{t:'ex',v:':grep -r "TODO" **/*.py   # search and populate quickfix'},
+{t:'ex',v:':copen                    # open quickfix window'},
+{t:'ex',v:':cn / :cp                 # next / previous item'},
+{t:'ex',v:':cc 3                     # jump to item 3'},
+{t:'pro',v:'Combine with :make for instant compiler error navigation'},
+]},
+{s:'VIM',c:'VIM Config & Advanced',l:'Expert',n:'Netrw / file explorer',d:'Built-in file browser — no plugin needed',
+syn:':Explore  :Vexplore  :Sexplore\n- (go up a dir in netrw)',
+tips:[
+{t:'ex',v:':Ex    # open netrw in current window'},
+{t:'ex',v:':Vex   # vertical split file tree'},
+{t:'ex',v:':Sex   # horizontal split file tree'},
+{t:'ex',v:'d      # create directory in netrw'},
+{t:'ex',v:'%      # create new file in netrw'},
+{t:'pro',v:'netrw can also browse remote files over scp: vim scp://user@host//path/file'},
+]},
+{s:'VIM',c:'VIM Config & Advanced',l:'Expert',n:'Vimscript / .vimrc snippets',d:'Autocommands, mappings, abbreviations',
+syn:'map  noremap  nnoremap\nautocmd  abbreviate',
+tips:[
+{t:'ex',v:"nnoremap <leader>w :w<CR>   # leader+w to save"},
+{t:'ex',v:"nnoremap <C-n> :bn<CR>      # Ctrl+n next buffer"},
+{t:'ex',v:"autocmd BufWritePre *.py :%s/\\s\\+$//e  # strip trailing spaces on save"},
+{t:'ex',v:"iabbrev teh the             # fix typo in insert mode"},
+{t:'pro',v:"set mapleader=',' or '<Space>' — then <leader> key is yours"},
+]},
+];
+
+let sA='All',cA='All',lA='All',exp=null;
+
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function toggle(k){exp=exp===k?null:k;render();}
+
+const CORDER=['Navigation','File Ops','Text Processing','Process','Network','Disk','Permissions',
+  'VIM Modes','VIM Motion','VIM Editing','VIM Search & Replace','VIM Splits & Tabs','VIM Config & Advanced'];
+const LCLS={Basic:'t-basic',Intermediate:'t-inter',Advanced:'t-adv',Expert:'t-expert'};
+
+function render(){
+  const q=document.getElementById('q').value.toLowerCase().trim();
+  const fd=D.filter(d=>{
+    if(sA!=='All'&&d.s!==sA)return false;
+    if(cA!=='All'&&d.c!==cA)return false;
+    if(lA!=='All'&&d.l!==lA)return false;
+    if(q){const h=(d.n+d.d+d.c+d.s+(d.tips||[]).map(t=>t.v).join(' ')+d.syn).toLowerCase();if(!h.includes(q))return false;}
+    return true;
+  });
+  document.getElementById('ct').textContent=fd.length+' / '+D.length;
+
+  // source pills
+  document.getElementById('sf').innerHTML=SRCS.map(s=>`<button class="pill${s===sA?' on':''}" onclick="setSrc('${s}')">${s}</button>`).join('');
+  // cat pills — show only relevant cats
+  const relCats=['All',...new Set(fd.map(d=>d.c))].filter(c=>c==='All'||CORDER.includes(c));
+  relCats.sort((a,b)=>a==='All'?-1:CORDER.indexOf(a)-CORDER.indexOf(b));
+  document.getElementById('cf').innerHTML=relCats.map(c=>`<button class="pill${c===cA?' on':''}" onclick="setCat('${encodeURIComponent(c)}')">${c}</button>`).join('');
+
+  const grp={};
+  fd.forEach(d=>{(grp[d.c]=grp[d.c]||[]).push(d);});
+  let html='';
+  if(!fd.length){html='<div class="empty">No results. Try adjusting filters.</div>';}
+  else{
+    CORDER.forEach(g=>{
+      if(!grp[g])return;
+      const srcLabel=grp[g][0].s;
+      html+=`<div class="shdr">${g} <span style="font-weight:400;text-transform:none;letter-spacing:0;font-size:10px;color:var(--color-text-tertiary)">— ${srcLabel}</span></div>`;
+      grp[g].forEach((d,i)=>{
+        const k=g+'_'+i;
+        const isO=exp===k;
+        const tips=d.tips.map(t=>`<div class="tr"><span class="tl t${t.t}">${t.t==='ex'?'example':t.t==='pro'?'pro tip':t.t==='warn'?'warning':'note'}</span><span class="tv">${esc(t.v)}</span></div>`).join('');
+        html+=`<div class="card${isO?' open':''}" onclick="toggle('${k}')">
+          <div class="ch">
+            <span class="arrow">&#9654;</span>
+            <span class="kname">${esc(d.n)}</span>
+            <span class="kdesc">${esc(d.d)}</span>
+            <div class="badges">
+              <span class="tag ${d.s==='VIM'?'t-vim':'t-linux'}">${d.s}</span>
+              <span class="tag ${LCLS[d.l]}">${d.l}</span>
+            </div>
+          </div>
+          <div class="body">
+            <div class="syn">${esc(d.syn)}</div>
+            ${tips}
+          </div>
+        </div>`;
+      });
+    });
+  }
+  document.getElementById('out').innerHTML=html;
+}
+
+function setSrc(v){sA=v;cA='All';exp=null;render();}
+function setCat(v){cA=decodeURIComponent(v);exp=null;render();}
+function setLv(v){lA=v;exp=null;render();}
+render();
+</script>
